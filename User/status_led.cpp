@@ -49,7 +49,10 @@ void StatusLed::SetLit(bool lit)
     return;
   }
   lit_ = lit;
+  const uint32_t primask = __get_PRIMASK();
+  __disable_irq();
   GPIOA->CRH = (GPIOA->CRH & ~kPinMask) | (lit ? lit_mode_ : kFloatingInput);
+  __set_PRIMASK(primask);
 }
 
 }  // namespace XrDap

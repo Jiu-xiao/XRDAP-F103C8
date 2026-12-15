@@ -43,21 +43,23 @@ using namespace XrDap;
 
 constexpr uint16_t kDapPacketSize = 512;
 constexpr uint8_t kDapPacketCount = 4;
-// 本板 SWD 时钟的标定值，单位为 1/10 个 CPU 周期（XR_CLOCK_MODE 是系统时钟的 MHz 数，由
+// 本板 SWD 时钟的标定值，单位为 CPU 周期（XR_CLOCK_MODE 是系统时钟的 MHz 数，由
 // CMake 设定）：依次为延时计数每加 1 给 SWCLK 周期增加的部分、有延时的周期的固定部分、
 // 无延时的周期。libxr 据此选出最接近请求频率的延时计数。
-// Calibration of the SWD clock on this board, in tenths of a CPU cycle (XR_CLOCK_MODE is
-// the system clock in MHz, set by CMake): what one step of the delay count adds to an
+// Calibration of the SWD clock on this board, in CPU cycles (XR_CLOCK_MODE is the
+// system clock in MHz, set by CMake): what one step of the delay count adds to an
 // SWCLK period, the fixed part of a delayed period, and a period without delay. libxr
 // picks the step nearest to the requested rate from them.
 constexpr uint32_t kCpuHz = XR_CLOCK_MODE * 1000000U;
-constexpr LibXR::Debug::SwdGpioTiming kSwdTiming{90U, 169U, 114U};
+constexpr LibXR::Debug::SwdGpioTiming kSwdTiming{9.0f, 16.9f, 11.4f};
 
 constexpr uint8_t PinIndex(uint16_t mask) { return __builtin_ctz(mask); }
 // SWCLK and SWDIO are PB13 and PB14 (CubeMX labels SWCLK / SWDIO).
 using Swclk = F1Gpio<GPIOB_BASE, PinIndex(SWCLK_Pin)>;
 using Swdio = F1Gpio<GPIOB_BASE, PinIndex(SWDIO_Pin)>;
-using Swd = LibXR::Debug::SwdGeneralGPIO<Swclk, Swdio>;
+using Swd =
+    LibXR::Debug::SwdGeneralGPIO<Swclk, Swdio, LibXR::Debug::SwdIoDriveMode::PUSH_PULL,
+                                 LibXR::STM32Timebase>;
 using DapBase =
     LibXR::USB::DapLinkV2Class<Swd, kDapPacketSize, kDapPacketCount, kDapPacketSize>;
 
